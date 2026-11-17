@@ -24,7 +24,7 @@
                     <span>Novedades Ameyalli <small class="text-muted fs-6 fw-normal ms-2 d-none d-sm-inline">| Panel de Control</small></span>
                 </a>
                 <span class="badge bg-secondary-subtle text-secondary-emphasis border d-none d-md-inline-block">
-                    <i class="bi bi-person-badge me-1"></i> <%= adminUser || 'Administrador' %>
+                    <i class="bi bi-person-badge me-1"></i> <%= typeof adminUser !== 'undefined' && adminUser ? adminUser : 'Administrador' %>
                 </span>
             </div>
             
@@ -645,24 +645,114 @@
         // ==========================================
         // 2. EDITAR PRODUCTO (MODAL + AJAX)
         // ==========================================
-        function openEditModal(prod) {
-            document.getElementById('edit-id').value = prod.id;
-            document.getElementById('edit-nombre').value = prod.nombre;
-            document.getElementById('edit-descripcion').value = prod.descripcion;
-            document.getElementById('edit-precio').value = prod.precio;
-            document.getElementById('edit-stock').value = prod.stock;
-            document.getElementById('edit-categoria').value = prod.categoria;
-            document.getElementById('edit-imagen-url').value = prod.imagen && !prod.imagen.startsWith('/uploads/') ? prod.imagen : '';
+        function updateProductRow(product) {
+            const row = document.getElementById(`prod-row-${product.ID}`);
+            if (!row) return;
+
+            const cells = row.cells;
+            const imageCell = cells[0];
+            imageCell.textContent = '';
+            if (product.Imagen) {
+                const image = document.createElement('img');
+                image.src = product.Imagen;
+                image.alt = product.Nombre;
+                image.className = 'rounded-3 object-fit-cover shadow-sm';
+                image.style.width = '55px';
+                image.style.height = '55px';
+                imageCell.appendChild(image);
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'rounded-3 bg-light d-flex align-items-center justify-content-center text-muted';
+                placeholder.style.width = '55px';
+                placeholder.style.height = '55px';
+                placeholder.innerHTML = '<i class="bi bi-image fs-5"></i>';
+                imageCell.appendChild(placeholder);
+            }
+
+            const nameCell = cells[1];
+            nameCell.textContent = '';
+            const name = document.createElement('strong');
+            name.className = 'text-dark d-block';
+            name.textContent = product.Nombre;
+            const description = document.createElement('small');
+            description.className = 'text-muted text-truncate d-inline-block';
+            description.style.maxWidth = '280px';
+            description.title = product.Descripcion;
+            description.textContent = product.Descripcion || 'Sin descripción detallada';
+            nameCell.append(name, description);
+
+            const category = document.createElement('span');
+            category.className = 'badge bg-light text-dark border px-3 py-1 rounded-pill';
+            category.textContent = product.Categoria;
+            cells[2].replaceChildren(category);
+
+            const price = document.createElement('span');
+            price.className = 'fw-bold text-dark fs-6';
+            price.textContent = `$${Number(product.Precio).toFixed(2)}`;
+            cells[3].replaceChildren(price);
+
+            const stock = Number.parseInt(product.Stock, 10) || 0;
+            const stockBadge = document.createElement('span');
+            if (stock <= 0) {
+                stockBadge.className = 'badge bg-danger px-3 py-2 rounded-pill';
+                stockBadge.innerHTML = '<i class="bi bi-x-circle me-1"></i> Agotado (0)';
+            } else if (stock <= 3) {
+                stockBadge.className = 'badge bg-warning text-dark px-3 py-2 rounded-pill fw-semibold';
+                stockBadge.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> Bajo: ${stock} pzas`;
+            } else {
+                stockBadge.className = 'badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill';
+                stockBadge.innerHTML = `<i class="bi bi-check-circle me-1"></i> ${stock} unidades`;
+            }
+            cells[4].replaceChildren(stockBadge);
+
+            const editButton = row.querySelector('.btn-edit-product');
+            editButton.dataset.id = product.ID;
+            editButton.dataset.nombre = product.Nombre;
+            editButton.dataset.descripcion = product.Descripcion || '';
+            editButton.dataset.precio = product.Precio;
+            editButton.dataset.stock = product.Stock;
+            editButton.dataset.categoria = product.Categoria;
+            editButton.dataset.imagen = product.Imagen || '';
+
+            const deleteButton = row.querySelector('.btn-delete-product');
+            deleteButton.dataset.nombre = product.Nombre;
+        }
+
+        function populateEditForm(product) {
+            document.getElementById('edit-id').value = product.ID;
+            document.getElementById('edit-nombre').value = product.Nombre;
+            document.getElementById('edit-descripcion').value = product.Descripcion || '';
+            document.getElementById('edit-precio').value = product.Precio;
+            document.getElementById('edit-stock').value = product.Stock;
+            document.getElementById('edit-categoria').value = product.Categoria;
+            document.getElementById('edit-imagen-url').value =
+                product.Imagen && !product.Imagen.startsWith('/uploads/') ? product.Imagen : '';
+            editForm.querySelector('input[name="imagen"]').value = '';
 
             const preview = document.getElementById('edit-img-preview');
             const pathSpan = document.getElementById('edit-img-path');
-            if (prod.imagen) {
-                preview.innerHTML = `<img src="${prod.imagen}" class="w-100 h-100 object-fit-cover rounded">`;
-                pathSpan.textContent = prod.imagen;
+            if (product.Imagen) {
+                const image = document.createElement('img');
+                image.src = product.Imagen;
+                image.className = 'w-100 h-100 object-fit-cover rounded';
+                preview.replaceChildren(image);
+                pathSpan.textContent = product.Imagen;
             } else {
                 preview.innerHTML = '<i class="bi bi-image text-muted fs-4"></i>';
                 pathSpan.textContent = 'Sin imagen (placeholder activo)';
             }
+        }
+
+        function openEditModal(prod) {
+            populateEditForm({
+                ID: prod.id,
+                Nombre: prod.nombre,
+                Descripcion: prod.descripcion,
+                Precio: prod.precio,
+                Stock: prod.stock,
+                Categoria: prod.categoria,
+                Imagen: prod.imagen
+            });
 
             const modal = new bootstrap.Modal(document.getElementById('editProductModal'));
             modal.show();
@@ -687,9 +777,8 @@
 
                     if (res.ok && data.success) {
                         showAdminToast(data.message, 'success');
-                        const modal = bootstrap.Modal.getInstance(document.getElementById('editProductModal'));
-                        if (modal) modal.hide();
-                        setTimeout(() => window.location.reload(), 900);
+                        updateProductRow(data.product);
+                        populateEditForm(data.product);
                     } else {
                         showAdminToast(data.message || 'Error al actualizar prenda.', 'danger');
                     }

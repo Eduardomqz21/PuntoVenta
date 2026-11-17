@@ -321,7 +321,13 @@ router.get('/admin', requireAuth, (req, res) => {
         productosStockBajo
     };
 
-    res.render('admin', { products, orders, stats, error: null });
+    res.render('admin', {
+        products,
+        orders,
+        stats,
+        error: null,
+        adminUser: req.session.adminUser || 'Administrador'
+    });
 });
 
 // ==========================================
