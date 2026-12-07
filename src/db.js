@@ -11,8 +11,73 @@ const fs = require('fs');
 const dbPath = path.join(__dirname, '../data/database.xlsx');
 
 /**
+ * Parsea la columna Imagenes desde Excel (JSON array, lista separada por comas o vacía)
+ * asegurando que siempre incluya la imagen principal primero y sin duplicados.
+ * @param {any} rawImagenes
+ * @param {string} primaryImagen
+ * @returns {Array<string>}
+ */
+function normalizeImages(rawImagenes, primaryImagen) {
+    let list = [];
+    if (Array.isArray(rawImagenes)) {
+        list = rawImagenes;
+    } else if (typeof rawImagenes === 'string' && rawImagenes.trim() !== '') {
+        const trimmed = rawImagenes.trim();
+        if (trimmed.startsWith('[')) {
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (Array.isArray(parsed)) list = parsed;
+            } catch (e) {
+                list = trimmed.split(',').map(s => s.trim());
+            }
+        } else {
+            list = trimmed.split(',').map(s => s.trim());
+        }
+    }
+
+    const cleaned = [];
+    const pushUnique = (url) => {
+        if (typeof url !== 'string') return;
+        const val = url.trim();
+        if (!val) return;
+        if (!cleaned.includes(val)) cleaned.push(val);
+    };
+
+    if (primaryImagen) pushUnique(primaryImagen);
+    list.forEach(pushUnique);
+
+    return cleaned;
+}
+
+/**
+ * Serializa un registro de producto para guardarlo de forma limpia en Excel.
+ * @param {object} p
+ * @returns {object}
+ */
+function serializeProductForSheet(p) {
+    const imagenes = normalizeImages(p.Imagenes, p.Imagen);
+    const primaryImagen = imagenes[0] || (p.Imagen ? String(p.Imagen) : '');
+    return {
+        ID: String(p.ID || ''),
+        Nombre: String(p.Nombre || ''),
+        Descripcion: String(p.Descripcion || ''),
+        Precio: parseFloat(p.Precio) || 0,
+        Stock: Math.max(0, parseInt(p.Stock, 10) || 0),
+        Categoria: String(p.Categoria || 'Todos'),
+        Imagen: primaryImagen,
+        Imagenes: JSON.stringify(imagenes),
+        Tallas: String(p.Tallas || ''),
+        Color: String(p.Color || ''),
+        Material: String(p.Material || ''),
+        Cuidados: String(p.Cuidados || ''),
+        Detalles: String(p.Detalles || ''),
+        FechaCreacion: p.FechaCreacion ? String(p.FechaCreacion) : ''
+    };
+}
+
+/**
  * Inicializa la base de datos en Excel si no existe, o aplica migraciones
- * en caso de que falten columnas críticas como 'Stock'.
+ * en caso de que falten columnas críticas como 'Stock' o la galería 'Imagenes'.
  */
 function initDB() {
     const dataDir = path.dirname(dbPath);
@@ -23,8 +88,11 @@ function initDB() {
     if (!fs.existsSync(dbPath)) {
         const wb = xlsx.utils.book_new();
         
-        // Estructura oficial de Productos con columna Stock
-        const productosHeaders = [['ID', 'Nombre', 'Descripcion', 'Precio', 'Stock', 'Categoria', 'Imagen', 'FechaCreacion']];
+        // Estructura oficial de Productos con galería y detalles
+        const productosHeaders = [[
+            'ID', 'Nombre', 'Descripcion', 'Precio', 'Stock', 'Categoria',
+            'Imagen', 'Imagenes', 'Tallas', 'Color', 'Material', 'Cuidados', 'Detalles', 'FechaCreacion'
+        ]];
         const wsProductos = xlsx.utils.aoa_to_sheet(productosHeaders);
         xlsx.utils.book_append_sheet(wb, wsProductos, 'Productos');
 
@@ -36,7 +104,7 @@ function initDB() {
         xlsx.writeFile(wb, dbPath);
         console.log('[DB] Base de datos database.xlsx inicializada con éxito.');
     } else {
-        // Verificar si los registros existentes cuentan con la propiedad 'Stock'
+        // Verificar si los registros existentes cuentan con las columnas requeridas
         try {
             const wb = xlsx.readFile(dbPath);
             const wsProductos = wb.Sheets['Productos'];
@@ -46,7 +114,6 @@ function initDB() {
 
                 const migrated = productos.map(p => {
                     const item = { ...p };
-                    // Si el producto no tiene Stock o es nulo/inválido, asignamos 10 unidades por defecto
                     if (item.Stock === undefined || item.Stock === null || isNaN(parseInt(item.Stock, 10))) {
                         item.Stock = 10;
                         needsUpdate = true;
@@ -57,13 +124,16 @@ function initDB() {
                         item.FechaCreacion = new Date().toLocaleDateString('es-MX');
                         needsUpdate = true;
                     }
-                    return item;
+                    if (item.Imagenes === undefined || item.Tallas === undefined || item.Detalles === undefined) {
+                        needsUpdate = true;
+                    }
+                    return serializeProductForSheet(item);
                 });
 
                 if (needsUpdate) {
                     wb.Sheets['Productos'] = xlsx.utils.json_to_sheet(migrated);
                     xlsx.writeFile(wb, dbPath);
-                    console.log('[DB] Migración aplicada: Columna Stock y FechaCreacion normalizadas.');
+                    console.log('[DB] Migración aplicada: Columnas de Stock, Galería y Detalles normalizadas.');
                 }
             }
         } catch (err) {
@@ -87,16 +157,26 @@ function getSheetData(sheetName) {
     const data = xlsx.utils.sheet_to_json(ws);
 
     if (sheetName === 'Productos') {
-        return data.map(p => ({
-            ID: String(p.ID || ''),
-            Nombre: String(p.Nombre || ''),
-            Descripcion: String(p.Descripcion || ''),
-            Precio: parseFloat(p.Precio) || 0,
-            Stock: Math.max(0, parseInt(p.Stock, 10) || 0),
-            Categoria: String(p.Categoria || 'Todos'),
-            Imagen: p.Imagen ? String(p.Imagen) : '',
-            FechaCreacion: p.FechaCreacion ? String(p.FechaCreacion) : ''
-        }));
+        return data.map(p => {
+            const primaryImg = p.Imagen ? String(p.Imagen) : '';
+            const imagenes = normalizeImages(p.Imagenes, primaryImg);
+            return {
+                ID: String(p.ID || ''),
+                Nombre: String(p.Nombre || ''),
+                Descripcion: String(p.Descripcion || ''),
+                Precio: parseFloat(p.Precio) || 0,
+                Stock: Math.max(0, parseInt(p.Stock, 10) || 0),
+                Categoria: String(p.Categoria || 'Todos'),
+                Imagen: imagenes[0] || primaryImg,
+                Imagenes: imagenes,
+                Tallas: p.Tallas ? String(p.Tallas) : '',
+                Color: p.Color ? String(p.Color) : '',
+                Material: p.Material ? String(p.Material) : '',
+                Cuidados: p.Cuidados ? String(p.Cuidados) : '',
+                Detalles: p.Detalles ? String(p.Detalles) : '',
+                FechaCreacion: p.FechaCreacion ? String(p.FechaCreacion) : ''
+            };
+        });
     }
 
     if (sheetName === 'Pedidos') {
@@ -124,7 +204,10 @@ function saveSheetData(sheetName, data) {
         initDB();
     }
     const wb = xlsx.readFile(dbPath);
-    const newWs = xlsx.utils.json_to_sheet(data);
+    const rowsToSave = sheetName === 'Productos'
+        ? data.map(serializeProductForSheet)
+        : data;
+    const newWs = xlsx.utils.json_to_sheet(rowsToSave);
     wb.Sheets[sheetName] = newWs;
     xlsx.writeFile(wb, dbPath);
 }
@@ -159,6 +242,7 @@ const db = {
      */
     addProduct: (product) => {
         const products = getSheetData('Productos');
+        const imagenes = normalizeImages(product.Imagenes, product.Imagen);
         const newProduct = {
             ID: Date.now().toString(),
             Nombre: product.Nombre,
@@ -166,7 +250,13 @@ const db = {
             Precio: parseFloat(product.Precio) || 0,
             Stock: Math.max(0, parseInt(product.Stock, 10) || 0),
             Categoria: product.Categoria || 'Todos',
-            Imagen: product.Imagen || '',
+            Imagen: imagenes[0] || product.Imagen || '',
+            Imagenes: imagenes,
+            Tallas: product.Tallas || '',
+            Color: product.Color || '',
+            Material: product.Material || '',
+            Cuidados: product.Cuidados || '',
+            Detalles: product.Detalles || '',
             FechaCreacion: new Date().toLocaleDateString('es-MX')
         };
         products.push(newProduct);
@@ -187,10 +277,19 @@ const db = {
 
         const current = products[index];
 
-        // Si no se proporcionó una nueva imagen, conservar la imagen existente
         let imagenFinal = current.Imagen;
         if (updatedProduct.Imagen !== undefined && updatedProduct.Imagen !== null && updatedProduct.Imagen !== '') {
             imagenFinal = updatedProduct.Imagen;
+        }
+
+        let imagenesFinal = current.Imagenes || [];
+        if (updatedProduct.Imagenes !== undefined) {
+            imagenesFinal = normalizeImages(updatedProduct.Imagenes, imagenFinal);
+            if (imagenesFinal.length > 0 && (!updatedProduct.Imagen || updatedProduct.Imagen === '')) {
+                imagenFinal = imagenesFinal[0];
+            }
+        } else {
+            imagenesFinal = normalizeImages(current.Imagenes, imagenFinal);
         }
 
         const merged = {
@@ -200,7 +299,13 @@ const db = {
             Precio: updatedProduct.Precio !== undefined ? parseFloat(updatedProduct.Precio) : current.Precio,
             Stock: updatedProduct.Stock !== undefined ? Math.max(0, parseInt(updatedProduct.Stock, 10)) : current.Stock,
             Categoria: updatedProduct.Categoria !== undefined ? updatedProduct.Categoria : current.Categoria,
-            Imagen: imagenFinal
+            Imagen: imagenesFinal[0] || imagenFinal,
+            Imagenes: imagenesFinal,
+            Tallas: updatedProduct.Tallas !== undefined ? updatedProduct.Tallas : current.Tallas,
+            Color: updatedProduct.Color !== undefined ? updatedProduct.Color : current.Color,
+            Material: updatedProduct.Material !== undefined ? updatedProduct.Material : current.Material,
+            Cuidados: updatedProduct.Cuidados !== undefined ? updatedProduct.Cuidados : current.Cuidados,
+            Detalles: updatedProduct.Detalles !== undefined ? updatedProduct.Detalles : current.Detalles
         };
 
         products[index] = merged;
@@ -209,7 +314,7 @@ const db = {
     },
 
     /**
-     * Elimina un producto por su ID y limpia su imagen física en uploads si corresponde.
+     * Elimina un producto por su ID y limpia sus imágenes físicas en uploads si corresponden.
      * @param {string} id 
      * @returns {boolean}
      */
@@ -218,20 +323,28 @@ const db = {
         const productToDelete = products.find(p => String(p.ID) === String(id));
         if (!productToDelete) return false;
 
-        // Limpiar archivo físico si es una imagen subida localmente en /uploads/
-        if (productToDelete.Imagen && productToDelete.Imagen.startsWith('/uploads/')) {
-            try {
-                const imagePath = path.join(__dirname, '..', productToDelete.Imagen);
-                if (fs.existsSync(imagePath)) {
-                    fs.unlinkSync(imagePath);
-                }
-            } catch (err) {
-                console.warn('[DB] No se pudo eliminar la imagen física:', err.message);
-            }
-        }
+        const remainingProducts = products.filter(p => String(p.ID) !== String(id));
+        const usedByOthers = new Set();
+        remainingProducts.forEach(p => {
+            if (p.Imagen) usedByOthers.add(p.Imagen);
+            (p.Imagenes || []).forEach(img => usedByOthers.add(img));
+        });
 
-        products = products.filter(p => String(p.ID) !== String(id));
-        saveSheetData('Productos', products);
+        const imagesToClean = normalizeImages(productToDelete.Imagenes, productToDelete.Imagen);
+        imagesToClean.forEach(imgUrl => {
+            if (imgUrl && imgUrl.startsWith('/uploads/') && !usedByOthers.has(imgUrl)) {
+                try {
+                    const imagePath = path.join(__dirname, '..', imgUrl);
+                    if (fs.existsSync(imagePath)) {
+                        fs.unlinkSync(imagePath);
+                    }
+                } catch (err) {
+                    console.warn('[DB] No se pudo eliminar la imagen física:', err.message);
+                }
+            }
+        });
+
+        saveSheetData('Productos', remainingProducts);
         return true;
     },
 
@@ -311,6 +424,23 @@ const db = {
 
         saveSheetData('Pedidos', orders);
         return currentOrder;
+    },
+
+    /**
+     * Anonimiza los datos personales de un pedido en cumplimiento de una solicitud
+     * de Cancelación de Datos (Derechos ARCO / LFPDPPP), conservando el registro contable.
+     * @param {string} id
+     * @returns {object|null}
+     */
+    anonymizeOrderCustomer: (id) => {
+        const orders = getSheetData('Pedidos');
+        const index = orders.findIndex(o => String(o.ID) === String(id));
+        if (index === -1) return null;
+
+        orders[index].Cliente = 'Datos eliminados (ARCO)';
+        orders[index].Telefono = '0000000000';
+        saveSheetData('Pedidos', orders);
+        return orders[index];
     },
 
     /**

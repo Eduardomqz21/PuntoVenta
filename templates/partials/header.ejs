@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Novedades Ameyalli | Catálogo Web y Tienda de Ropa</title>
+    <title><%= typeof product !== 'undefined' && product && product.Nombre ? `${product.Nombre} | Novedades Ameyalli` : 'Novedades Ameyalli | Catálogo Web y Tienda de Ropa' %></title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

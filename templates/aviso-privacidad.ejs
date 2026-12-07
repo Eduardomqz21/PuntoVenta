@@ -1,0 +1,223 @@
+<%- include('partials/header') %>
+
+<main class="container my-5 pt-2 animate-fade-up">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+            <!-- Encabezado Legal -->
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-circle bg-primary-subtle text-primary me-3 p-3 rounded-circle">
+                        <i class="bi bi-shield-check fs-2"></i>
+                    </div>
+                    <div>
+                        <h1 class="fw-bold h2 mb-1 text-dark">Aviso de Privacidad Integral</h1>
+                        <p class="text-muted small mb-0">
+                            Conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP)
+                        </p>
+                    </div>
+                </div>
+                <a href="/" class="btn btn-outline-secondary rounded-pill btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Volver al Catálogo
+                </a>
+            </div>
+
+            <!-- Tarjeta Principal del Documento -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white p-4 border-0">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                        <div>
+                            <span class="badge bg-white text-primary rounded-pill px-3 py-1 mb-2 fw-bold">
+                                <i class="bi bi-geo-alt-fill me-1"></i> Responsable del Tratamiento
+                            </span>
+                            <h5 class="fw-bold mb-1"><%= storeInfo.name %></h5>
+                            <p class="small text-white-50 mb-0">
+                                Domicilio: <%= storeInfo.addressFull %>
+                            </p>
+                        </div>
+                        <div class="text-md-end">
+                            <span class="small text-white-50 d-block">Última actualización:</span>
+                            <strong class="small"><%= storeInfo.lastLegalUpdate %></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5 legal-document">
+                    <!-- 1. Identidad y Domicilio -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">1</span>
+                            Identidad y Domicilio del Responsable
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            <strong><%= storeInfo.name %></strong>, establecimiento comercial dedicado a la venta al menudeo de prendas de vestir y novedades, con domicilio físico ubicado en
+                            <strong><%= storeInfo.addressFull %></strong>, es responsable del uso, resguardo y protección de los datos personales que usted nos proporcione a través de nuestro catálogo web y sistema de apartado en línea, comprometiéndose a tratarlos bajo los principios de licitud, consentimiento, información, calidad, finalidad, lealtad, proporcionalidad y responsabilidad previstos en la legislación mexicana aplicable.
+                        </p>
+                    </section>
+
+                    <!-- 2. Datos Personales Recabados -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">2</span>
+                            Datos Personales que Recabamos
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            Para llevar a cabo el servicio de apartado de prendas y su posterior recolección presencial en tienda, recabamos exclusivamente los siguientes datos personales de identificación y contacto:
+                        </p>
+                        <ul class="text-secondary mb-3">
+                            <li><strong>Nombre completo</strong> del cliente que realiza el apartado.</li>
+                            <li><strong>Número de teléfono de contacto</strong> (10 dígitos en México).</li>
+                        </ul>
+                        <div class="alert alert-light border rounded-3 d-flex align-items-start gap-2 mb-0 small text-secondary">
+                            <i class="bi bi-info-circle-fill text-primary fs-5 mt-1"></i>
+                            <div>
+                                <strong>No recabamos datos personales sensibles ni datos bancarios:</strong> <%= storeInfo.name %> <strong>no</strong> solicita datos de salud, origen étnico, creencias, ni números de tarjetas de crédito/débito a través de este sitio web. Todo pago se realiza de manera presencial directamente en nuestra sucursal al recoger las prendas.
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 3. Finalidades del Tratamiento -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">3</span>
+                            Finalidades del Tratamiento de los Datos
+                        </h2>
+                        <p class="text-secondary fw-semibold mb-2">Finalidades Primarias (indispensables para el servicio):</p>
+                        <ul class="text-secondary mb-3">
+                            <li>Registrar, administrar y confirmar su solicitud de apartado de prendas en el inventario físico de la tienda.</li>
+                            <li>Contactarle por llamada telefónica o mensajería instantánea para confirmar la disponibilidad, estatus o recolección de su pedido.</li>
+                            <li>Verificar su identidad al momento de entregar y cobrar sus prendas en mostrador en <strong><%= storeInfo.address %></strong>.</li>
+                            <li>Atender dudas, aclaraciones, cancelaciones o solicitudes relacionadas con su orden.</li>
+                        </ul>
+                        <p class="text-secondary fw-semibold mb-2">Finalidades Secundarias:</p>
+                        <p class="text-secondary mb-0">
+                            Le informamos que <strong>no utilizamos</strong> sus datos personales para fines de publicidad, mercadotecnia masiva ni prospección comercial sin su consentimiento previo y expreso.
+                        </p>
+                    </section>
+
+                    <!-- 4. Transferencia de Datos -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">4</span>
+                            Transferencia de Datos Personales
+                        </h2>
+                        <p class="text-secondary mb-0">
+                            <strong><%= storeInfo.name %></strong> no vende, alquila, cede ni transfiere sus datos personales a terceros nacionales o extranjeros. Únicamente podrán ser comunicados cuando exista un requerimiento legal debidamente fundado y motivado por parte de una autoridad competente, en los términos del artículo 37 de la LFPDPPP.
+                        </p>
+                    </section>
+
+                    <!-- 5. Derechos ARCO y Revocación -->
+                    <section class="mb-4 pb-3 border-bottom" id="derechos-arco">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">5</span>
+                            Medios para Ejercer Derechos ARCO y Revocación del Consentimiento
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            Usted tiene derecho a conocer qué datos personales tenemos de usted, para qué los utilizamos y las condiciones de su uso (<strong>Acceso</strong>); solicitar la corrección de su información personal si está desactualizada, inexacta o incompleta (<strong>Rectificación</strong>); pedir que la eliminemos de nuestros registros cuando considere que no está siendo utilizada adecuadamente (<strong>Cancelación</strong>); así como oponerse al uso de sus datos para fines específicos (<strong>Oposición</strong>). Asimismo, puede <strong>revocar el consentimiento</strong> otorgado en cualquier momento.
+                        </p>
+                        <div class="bg-light rounded-3 p-3 border mb-0">
+                            <h6 class="fw-bold text-dark mb-2">
+                                <i class="bi bi-person-vcard text-primary me-2"></i>¿Cómo ejercer sus Derechos ARCO?
+                            </h6>
+                            <p class="text-secondary small mb-2">
+                                Puede presentar su solicitud de forma presencial en nuestra tienda física ubicada en
+                                <strong><%= storeInfo.addressFull %></strong>, proporcionando:
+                            </p>
+                            <ol class="text-secondary small mb-2">
+                                <li>Nombre completo del titular y número telefónico asociado al pedido.</li>
+                                <li>Copia o exhibición de identificación oficial vigente (INE o pasaporte) para acreditar su identidad.</li>
+                                <li>Descripción clara del derecho ARCO que desea ejercer y, en su caso, el número de orden correspondiente.</li>
+                            </ol>
+                            <p class="text-secondary small mb-0">
+                                <strong>Plazos de atención:</strong> Conforme a la LFPDPPP, le comunicaremos la determinación adoptada en un plazo máximo de <strong>20 días hábiles</strong> contados a partir de la recepción de su solicitud y, de resultar procedente, se hará efectiva dentro de los <strong>15 días hábiles</strong> siguientes. En caso de Cancelación, sus datos identificativos serán anonimizados permanentemente en nuestro sistema.
+                            </p>
+                        </div>
+                    </section>
+
+                    <!-- 6. Cookies y Almacenamiento Local -->
+                    <section class="mb-4 pb-3 border-bottom" id="cookies">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">6</span>
+                            Uso de Cookies y Almacenamiento Local del Navegador
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            Con el propósito de ofrecerle una navegación ágil y funcional, este sitio web utiliza únicamente tecnologías estrictamente necesarias:
+                        </p>
+                        <div class="table-responsive mb-3">
+                            <table class="table table-sm table-bordered align-middle small mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tecnología / Nombre</th>
+                                        <th>Tipo</th>
+                                        <th>Finalidad</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-secondary">
+                                    <tr>
+                                        <td><code>localStorage: cart</code></td>
+                                        <td>Estrictamente necesaria</td>
+                                        <td>Conserva temporalmente en su propio dispositivo las prendas que agrega a "Mi Bolsa" antes de confirmar el apartado.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>localStorage: ameyalli_privacy_banner_v1</code></td>
+                                        <td>Preferencia funcional</td>
+                                        <td>Recuerda que usted ya visualizó y cerró el aviso informativo de privacidad en la parte inferior del sitio.</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>Cookie: ameyalli_session_id</code></td>
+                                        <td>Técnica (solo administradores)</td>
+                                        <td>Cookie de sesión segura (<code>HttpOnly</code>, <code>SameSite=Lax</code>) utilizada exclusivamente para autenticar al personal interno de la tienda. No se crea para visitantes públicos.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-secondary small mb-0">
+                            Este sitio <strong>no emplea cookies de rastreo publicitario ni perfiles de comportamiento de terceros</strong>. Usted puede eliminar o deshabilitar el almacenamiento local y las cookies en cualquier momento desde la configuración de privacidad de su navegador (Chrome, Safari, Firefox o Edge); tenga en cuenta que al deshabilitar <code>localStorage</code> su bolsa de compras no conservará prendas entre recargas de página.
+                        </p>
+                    </section>
+
+                    <!-- 7. Seguridad y Conservación -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">7</span>
+                            Medidas de Seguridad y Conservación de los Datos
+                        </h2>
+                        <p class="text-secondary mb-0">
+                            Implementamos medidas de seguridad administrativas y técnicas —incluyendo transmisión cifrada mediante HTTPS, sanitización de entradas, encabezados de protección web y acceso administrativo restringido con control de intentos— para proteger sus datos contra daño, pérdida, alteración o acceso no autorizado. Sus datos se conservan únicamente durante el tiempo necesario para gestionar el apartado, entrega en tienda, garantías aplicables y cumplimiento de obligaciones legales.
+                        </p>
+                    </section>
+
+                    <!-- 8. Cambios y Autoridad -->
+                    <section class="mb-0">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">8</span>
+                            Cambios al Aviso de Privacidad y Autoridad Competente
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            El presente Aviso de Privacidad puede sufrir modificaciones o actualizaciones derivadas de nuevos requerimientos legales o de nuestras prácticas comerciales. Cualquier cambio será publicado y puesto a su disposición en esta misma sección (<a href="/aviso-de-privacidad" class="text-decoration-none">/aviso-de-privacidad</a>) indicando la fecha de su última actualización.
+                        </p>
+                        <p class="text-secondary small mb-0">
+                            Si usted considera que su derecho a la protección de datos personales ha sido lesionado por alguna conducta u omisión, puede acudir ante la autoridad federal competente en materia de protección de datos personales en posesión de los particulares en México conforme a la normatividad vigente.
+                        </p>
+                    </section>
+                </div>
+
+                <div class="card-footer bg-light border-top p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        <strong><%= storeInfo.name %></strong> &mdash; <%= storeInfo.address %>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="/terminos-y-condiciones" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-file-text me-1"></i> Términos y Condiciones
+                        </a>
+                        <a href="<%= storeInfo.mapsUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-map me-1"></i> Cómo Llegar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

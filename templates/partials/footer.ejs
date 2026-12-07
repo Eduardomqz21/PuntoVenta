@@ -1,18 +1,40 @@
-    <footer class="footer-modern bg-white text-center py-5 mt-auto border-top">
+    <footer class="footer-modern bg-white py-5 mt-auto border-top">
         <div class="container">
-            <div class="row align-items-center gy-3">
-                <div class="col-md-4 text-md-start">
+            <div class="row align-items-start gy-4">
+                <div class="col-md-4 text-center text-md-start">
                     <span class="fw-bold fs-5 text-dark">
-                        <i class="bi bi-shop text-primary me-2"></i>Novedades Ameyalli
+                        <i class="bi bi-shop text-primary me-2"></i><%= storeInfo.name %>
                     </span>
-                    <p class="text-muted small mb-0 mt-1">Moda accesible, catálogo digital y pedidos para recolección física en tienda.</p>
+                    <p class="text-muted small mb-2 mt-1">
+                        Moda accesible, catálogo digital y pedidos para recolección física en tienda.
+                    </p>
+                    <p class="text-dark small mb-0 fw-medium">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        <%= storeInfo.address %>
+                    </p>
+                    <a href="<%= storeInfo.mapsUrl %>" target="_blank" rel="noopener noreferrer" class="small text-primary text-decoration-none hover-underline d-inline-block mt-1">
+                        <i class="bi bi-map me-1"></i>Ver ubicación en Google Maps
+                    </a>
                 </div>
+
                 <div class="col-md-4 text-center">
-                    <span class="badge bg-light text-muted border px-3 py-2 rounded-pill">
-                        <i class="bi bi-geo-alt-fill text-danger me-1"></i> Recolección y pago presencial en tienda
+                    <span class="badge bg-light text-dark border px-3 py-2 rounded-pill mb-3">
+                        <i class="bi bi-bag-check-fill text-primary me-1"></i> Recolección y pago presencial en tienda
                     </span>
+                    <div class="d-flex flex-wrap justify-content-center gap-3 small">
+                        <a href="/aviso-de-privacidad" class="text-muted text-decoration-none hover-underline">
+                            <i class="bi bi-shield-check me-1 text-primary"></i>Aviso de Privacidad
+                        </a>
+                        <a href="/terminos-y-condiciones" class="text-muted text-decoration-none hover-underline">
+                            <i class="bi bi-file-text me-1 text-primary"></i>Términos y Condiciones
+                        </a>
+                        <a href="/aviso-de-privacidad#cookies" class="text-muted text-decoration-none hover-underline">
+                            <i class="bi bi-cookie me-1 text-primary"></i>Cookies y Datos
+                        </a>
+                    </div>
                 </div>
-                <div class="col-md-4 text-md-end">
+
+                <div class="col-md-4 text-center text-md-end">
                     <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
                         <a href="/admin" class="btn btn-sm btn-outline-secondary rounded-pill me-2">
                             <i class="bi bi-gear-fill me-1"></i> Administración
@@ -25,11 +47,35 @@
                             <i class="bi bi-shield-lock me-1"></i> Acceso Empleados / Admin
                         </a>
                     <% } %>
-                    <p class="text-muted small mb-0 mt-2">&copy; 2026 Novedades Ameyalli. Todos los derechos reservados.</p>
+                    <p class="text-muted small mb-0 mt-2">&copy; 2026 <%= storeInfo.name %>. Todos los derechos reservados.</p>
                 </div>
             </div>
         </div>
     </footer>
+
+    <!-- Banner Informativo de Privacidad y Almacenamiento Local -->
+    <div id="privacyBanner" class="privacy-banner d-none" role="region" aria-label="Aviso de privacidad y almacenamiento local">
+        <div class="container">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div class="d-flex align-items-start gap-2 small text-secondary">
+                    <i class="bi bi-shield-lock-fill text-primary fs-5 flex-shrink-0 mt-1"></i>
+                    <div>
+                        <strong class="text-dark">Tu privacidad es importante:</strong>
+                        Este sitio utiliza únicamente almacenamiento local del navegador para guardar tu bolsa de compras (sin cookies publicitarias). Al continuar navegando aceptas nuestro
+                        <a href="/aviso-de-privacidad" class="fw-semibold text-primary text-decoration-none hover-underline">Aviso de Privacidad</a>
+                        y
+                        <a href="/terminos-y-condiciones" class="fw-semibold text-primary text-decoration-none hover-underline">Términos y Condiciones</a>.
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <a href="/aviso-de-privacidad" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Más info</a>
+                    <button type="button" id="acceptPrivacyBannerBtn" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
+                        Entendido
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Contenedor Universal de Notificaciones Toast -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 2000" id="toastContainer">

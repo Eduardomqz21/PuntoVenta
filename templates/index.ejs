@@ -7,7 +7,14 @@
             <h1 class="fw-bold display-6 mb-2 text-dark">
                 <%= category %>
             </h1>
-            <p class="text-muted mb-0">Descubre las últimas tendencias en moda con recolección física en tienda.</p>
+            <p class="text-muted mb-2">Descubre las últimas tendencias en moda con recolección física en tienda.</p>
+            <div class="d-inline-flex align-items-center gap-2 bg-white border rounded-pill px-3 py-1 shadow-sm small text-secondary">
+                <i class="bi bi-geo-alt-fill text-danger"></i>
+                <span>Visítanos en <strong><%= storeInfo.address %></strong></span>
+                <a href="<%= storeInfo.mapsUrl %>" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none fw-semibold ms-1 hover-underline">
+                    Mapa <i class="bi bi-box-arrow-up-right" style="font-size: 0.7rem;"></i>
+                </a>
+            </div>
             <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
                 <div class="mt-2">
                     <span class="badge bg-light text-dark border px-3 py-2">
@@ -47,11 +54,12 @@
             let delayClass = 'delay-' + ((index % 6) + 1);
             let isOutOfStock = (product.Stock <= 0);
             let isLowStock = (product.Stock > 0 && product.Stock <= 3);
+            let photoCount = Array.isArray(product.Imagenes) ? product.Imagenes.length : (product.Imagen ? 1 : 0);
         %>
             <div class="col-lg-3 col-md-4 col-sm-6 animate-fade-up <%= delayClass %>">
                 <div class="card h-100 product-card shadow-sm border-0 position-relative <%= isOutOfStock ? 'card-out-of-stock' : '' %>">
                     <!-- Badges Flotantes de Estado / Descuento / Stock -->
-                    <div class="position-absolute top-0 start-0 m-3 z-2 d-flex flex-column gap-1">
+                    <div class="position-absolute top-0 start-0 m-3 z-2 d-flex flex-column gap-1 pointer-events-none">
                         <span class="badge bg-white text-dark shadow-sm border px-2 py-1 rounded-pill small">
                             <%= product.Categoria %>
                         </span>
@@ -62,7 +70,7 @@
                         <% } %>
                     </div>
 
-                    <div class="position-absolute top-0 end-0 m-3 z-2">
+                    <div class="position-absolute top-0 end-0 m-3 z-2 pointer-events-none">
                         <% if (isOutOfStock) { %>
                             <span class="badge bg-danger shadow-sm px-3 py-1 rounded-pill small fw-bold">
                                 <i class="bi bi-slash-circle me-1"></i> Agotado
@@ -78,26 +86,46 @@
                         <% } %>
                     </div>
 
-                    <!-- Imagen o Placeholder Degradado -->
-                    <div class="product-image-wrapper overflow-hidden position-relative">
-                        <% if (product.Imagen) { %>
-                            <img src="<%= product.Imagen %>" class="card-img-top product-img" alt="<%= product.Nombre %>" loading="lazy">
-                        <% } else { %>
-                            <div class="no-image-placeholder">
-                                <i class="bi bi-bag-heart text-muted fs-1 mb-2"></i>
-                                <span class="placeholder-label">Sin Fotografía</span>
+                    <!-- Imagen o Placeholder Degradado (Clickeable a la página de la prenda) -->
+                    <a href="/producto/<%= product.ID %>" class="product-card-media-link text-decoration-none d-block" title="Ver más fotos y detalles de <%= product.Nombre %>">
+                        <div class="product-image-wrapper overflow-hidden position-relative">
+                            <% if (product.Imagen) { %>
+                                <img src="<%= product.Imagen %>" class="card-img-top product-img" alt="<%= product.Nombre %>" loading="lazy">
+                            <% } else { %>
+                                <div class="no-image-placeholder">
+                                    <i class="bi bi-bag-heart text-muted fs-1 mb-2"></i>
+                                    <span class="placeholder-label">Sin Fotografía</span>
+                                </div>
+                            <% } %>
+
+                            <% if (photoCount > 1) { %>
+                                <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 start-0 m-2 px-2 py-1 rounded-pill small z-2">
+                                    <i class="bi bi-images me-1"></i> <%= photoCount %> fotos
+                                </span>
+                            <% } %>
+
+                            <div class="product-quick-view-overlay">
+                                <span class="badge bg-white text-dark shadow-sm rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-eye me-1 text-primary"></i> Ver fotos y detalles
+                                </span>
                             </div>
-                        <% } %>
-                    </div>
+                        </div>
+                    </a>
 
                     <!-- Cuerpo de la Tarjeta -->
                     <div class="card-body d-flex flex-column p-4">
-                        <h5 class="card-title fw-bold mb-1 text-dark text-truncate" title="<%= product.Nombre %>">
-                            <%= product.Nombre %>
-                        </h5>
-                        <p class="card-text text-muted small mb-3 flex-grow-1 product-desc">
+                        <a href="/producto/<%= product.ID %>" class="text-decoration-none text-dark">
+                            <h5 class="card-title fw-bold mb-1 text-dark text-truncate hover-underline" title="<%= product.Nombre %>">
+                                <%= product.Nombre %>
+                            </h5>
+                        </a>
+                        <p class="card-text text-muted small mb-2 flex-grow-1 product-desc">
                             <%= product.Descripcion || 'Prenda de alta calidad confeccionada para brindar estilo y máxima comodidad.' %>
                         </p>
+                        <a href="/producto/<%= product.ID %>" class="small fw-semibold text-primary text-decoration-none hover-underline mb-3 d-inline-flex align-items-center gap-1">
+                            <span>Ver más fotos y detalles</span>
+                            <i class="bi bi-arrow-right-short fs-5"></i>
+                        </a>
                         
                         <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
                             <div>

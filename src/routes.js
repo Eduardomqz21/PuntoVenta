@@ -62,7 +62,7 @@ const upload = multer({
     fileFilter: fileFilter
 });
 
-// Middleware para atrapar errores específicos de Multer (ej. archivo muy pesado)
+// Middleware para atrapar errores específicos de Multer (una imagen o galería múltiple)
 const uploadMiddleware = (fieldName) => (req, res, next) => {
     upload.single(fieldName)(req, res, (err) => {
         if (err instanceof multer.MulterError) {
@@ -76,6 +76,48 @@ const uploadMiddleware = (fieldName) => (req, res, next) => {
         next();
     });
 };
+
+const uploadProductImagesMiddleware = (req, res, next) => {
+    upload.fields([
+        { name: 'imagen', maxCount: 1 },
+        { name: 'imagenes_extra', maxCount: 8 }
+    ])(req, res, (err) => {
+        if (err instanceof multer.MulterError) {
+            if (err.code === 'LIMIT_FILE_SIZE') {
+                return res.status(400).json({ success: false, message: 'Una de las imágenes excede el límite máximo permitido de 5 MB.' });
+            }
+            if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+                return res.status(400).json({ success: false, message: 'Se superó el límite de imágenes permitidas (máximo 8 adicionales).' });
+            }
+            return res.status(400).json({ success: false, message: `Error en la subida de imágenes: ${err.message}` });
+        } else if (err) {
+            return res.status(400).json({ success: false, message: err.message });
+        }
+        next();
+    });
+};
+
+/**
+ * Sanitiza texto multilínea (como detalles/características) preservando saltos de línea limpios.
+ */
+function sanitizeMultilineText(str, maxLength = 1500) {
+    if (typeof str !== 'string') return '';
+    return str
+        .split(/\r?\n|\|/)
+        .map(line => sanitizeText(line, 200))
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, maxLength);
+}
+
+/**
+ * Valida que una URL de imagen pertenezca a rutas permitidas.
+ */
+function isAllowedImageUrl(url) {
+    if (typeof url !== 'string') return false;
+    const clean = url.trim();
+    return clean.startsWith('/uploads/') || clean.startsWith('/img/') || clean.startsWith('http://') || clean.startsWith('https://');
+}
 
 // ==========================================
 // MIDDLEWARES DE AUTENTICACIÓN Y ROLES
@@ -133,10 +175,48 @@ router.get('/categoria/:cat', (req, res) => {
     });
 });
 
+// Página de detalle individual de una prenda con galería de fotos y especificaciones
+router.get('/producto/:id', (req, res) => {
+    const id = sanitizeText(req.params.id, 64);
+    const product = db.getProduct(id);
+
+    if (!product) {
+        return res.status(404).render('index', {
+            products: [],
+            category: 'Prenda No Encontrada',
+            searchQuery: ''
+        });
+    }
+
+    const allProducts = db.getProducts();
+    const sameCategory = allProducts.filter(
+        p => p.ID !== product.ID && p.Categoria.toLowerCase() === product.Categoria.toLowerCase()
+    );
+    const otherProducts = allProducts.filter(
+        p => p.ID !== product.ID && p.Categoria.toLowerCase() !== product.Categoria.toLowerCase()
+    );
+    const relatedProducts = [...sameCategory, ...otherProducts].slice(0, 4);
+
+    res.render('producto', {
+        product,
+        relatedProducts,
+        category: product.Categoria,
+        searchQuery: ''
+    });
+});
+
 // API pública para consultar productos y stock en tiempo real
 router.get('/api/productos', (req, res) => {
     const products = db.getProducts();
     res.json({ success: true, products });
+});
+
+router.get('/api/productos/:id', (req, res) => {
+    const product = db.getProduct(sanitizeText(req.params.id, 64));
+    if (!product) {
+        return res.status(404).json({ success: false, message: 'Prenda no encontrada.' });
+    }
+    res.json({ success: true, product });
 });
 
 // Vista de la bolsa de compras
@@ -144,10 +224,38 @@ router.get('/carrito', (req, res) => {
     res.render('carrito');
 });
 
+// ==========================================
+// RUTAS LEGALES Y DE PRIVACIDAD (LFPDPPP / LFPC)
+// ==========================================
+
+// Aviso de Privacidad Integral (incluye sección de cookies y derechos ARCO)
+router.get('/aviso-de-privacidad', (req, res) => {
+    res.render('aviso-privacidad');
+});
+
+// Términos y Condiciones de Uso y Apartado en Tienda
+router.get('/terminos-y-condiciones', (req, res) => {
+    res.render('terminos-condiciones');
+});
+
+// Redirección amigable para Política de Cookies
+router.get('/politica-de-cookies', (req, res) => {
+    res.redirect('/aviso-de-privacidad#cookies');
+});
+
 // Procesamiento de checkout con validación estricta en servidor y descuento de stock
 router.post('/checkout', (req, res) => {
     try {
-        const { cliente, telefono, productos_json } = req.body;
+        const { cliente, telefono, productos_json, acepta_privacidad } = req.body;
+
+        // 0. Validación de consentimiento expreso del Aviso de Privacidad (LFPDPPP)
+        const privacyAccepted = acepta_privacidad === true || acepta_privacidad === 'true' || acepta_privacidad === 'on';
+        if (!privacyAccepted) {
+            return res.status(400).json({
+                success: false,
+                message: 'Debes leer y aceptar el Aviso de Privacidad y los Términos y Condiciones para registrar tu pedido.'
+            });
+        }
 
         // 1. Sanitización y validación del cliente
         const clienteSanitizado = sanitizeText(cliente, 100);
@@ -231,13 +339,14 @@ router.post('/checkout', (req, res) => {
             Total: Math.round(calculatedTotal * 100) / 100
         });
 
-        console.log(`[Venta] Pedido #${newOrder.ID} generado con éxito por $${newOrder.Total} MXN.`);
+        console.log(`[Venta] Pedido #${newOrder.ID} generado con éxito por $${newOrder.Total} MXN (Aviso de privacidad aceptado).`);
 
         res.json({ 
             success: true, 
-            message: '¡Pedido generado con éxito! Te esperamos en tienda física.',
+            message: '¡Pedido generado con éxito! Te esperamos en Nicolás Bravo 100, El Verde, C.P. 46596, Guadalajara.',
             orderId: newOrder.ID,
-            total: newOrder.Total
+            total: newOrder.Total,
+            storeAddress: res.locals.storeInfo ? res.locals.storeInfo.address : 'Nicolás Bravo 100, El Verde, C.P. 46596, Guadalajara'
         });
 
     } catch (err) {
@@ -335,9 +444,9 @@ router.get('/admin', requireAuth, (req, res) => {
 // ==========================================
 
 // CREAR PRODUCTO (POST /admin/api/products)
-router.post('/admin/api/products', requireAuth, uploadMiddleware('imagen'), (req, res) => {
+router.post('/admin/api/products', requireAuth, uploadProductImagesMiddleware, (req, res) => {
     try {
-        const { nombre, descripcion, precio, stock, categoria, imagen_url } = req.body;
+        const { nombre, descripcion, precio, stock, categoria, imagen_url, tallas, color, material, cuidados, detalles } = req.body;
 
         // Validaciones
         const cleanNombre = sanitizeText(nombre, 100);
@@ -356,17 +465,32 @@ router.post('/admin/api/products', requireAuth, uploadMiddleware('imagen'), (req
         }
 
         const cleanCategoria = sanitizeText(categoria, 50) || 'Hombre';
-        const cleanDesc = sanitizeText(descripcion, 500);
+        const cleanDesc = sanitizeText(descripcion, 1500);
+        const cleanTallas = sanitizeText(tallas, 120);
+        const cleanColor = sanitizeText(color, 100);
+        const cleanMaterial = sanitizeText(material, 180);
+        const cleanCuidados = sanitizeText(cuidados, 300);
+        const cleanDetalles = sanitizeMultilineText(detalles, 1500);
 
-        // Determinar imagen: archivo subido o URL externa opcional
+        // Determinar imagen principal y galería adicional
+        const mainFile = req.files && req.files.imagen && req.files.imagen[0];
+        const extraFiles = (req.files && req.files.imagenes_extra) ? req.files.imagenes_extra : [];
+
         let imagenPath = '';
-        if (req.file) {
-            imagenPath = '/uploads/' + req.file.filename;
-        } else if (imagen_url && typeof imagen_url === 'string') {
-            const cleanUrl = imagen_url.trim();
-            if (cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://') || cleanUrl.startsWith('/img/')) {
-                imagenPath = cleanUrl;
-            }
+        if (mainFile) {
+            imagenPath = '/uploads/' + mainFile.filename;
+        } else if (imagen_url && typeof imagen_url === 'string' && isAllowedImageUrl(imagen_url)) {
+            imagenPath = imagen_url.trim();
+        }
+
+        const gallery = [];
+        if (imagenPath) gallery.push(imagenPath);
+        extraFiles.forEach(file => {
+            const p = '/uploads/' + file.filename;
+            if (!gallery.includes(p)) gallery.push(p);
+        });
+        if (!imagenPath && gallery.length > 0) {
+            imagenPath = gallery[0];
         }
 
         const newProd = db.addProduct({
@@ -375,10 +499,16 @@ router.post('/admin/api/products', requireAuth, uploadMiddleware('imagen'), (req
             Precio: validPrice,
             Stock: validStock,
             Categoria: cleanCategoria,
-            Imagen: imagenPath
+            Imagen: imagenPath,
+            Imagenes: gallery,
+            Tallas: cleanTallas,
+            Color: cleanColor,
+            Material: cleanMaterial,
+            Cuidados: cleanCuidados,
+            Detalles: cleanDetalles
         });
 
-        console.log(`[Admin] Producto creado: "${newProd.Nombre}" con ID ${newProd.ID}`);
+        console.log(`[Admin] Producto creado: "${newProd.Nombre}" con ID ${newProd.ID} (${newProd.Imagenes.length} foto(s))`);
 
         res.status(201).json({ 
             success: true, 
@@ -393,10 +523,13 @@ router.post('/admin/api/products', requireAuth, uploadMiddleware('imagen'), (req
 });
 
 // EDITAR PRODUCTO (POST /admin/api/products/:id/edit)
-router.post('/admin/api/products/:id/edit', requireAuth, uploadMiddleware('imagen'), (req, res) => {
+router.post('/admin/api/products/:id/edit', requireAuth, uploadProductImagesMiddleware, (req, res) => {
     try {
         const { id } = req.params;
-        const { nombre, descripcion, precio, stock, categoria, imagen_url } = req.body;
+        const {
+            nombre, descripcion, precio, stock, categoria, imagen_url,
+            tallas, color, material, cuidados, detalles, imagenes_existentes
+        } = req.body;
 
         const existing = db.getProduct(id);
         if (!existing) {
@@ -419,23 +552,74 @@ router.post('/admin/api/products/:id/edit', requireAuth, uploadMiddleware('image
         }
 
         const cleanCategoria = sanitizeText(categoria, 50) || existing.Categoria;
-        const cleanDesc = sanitizeText(descripcion, 500);
+        const cleanDesc = sanitizeText(descripcion, 1500);
+        const cleanTallas = tallas !== undefined ? sanitizeText(tallas, 120) : existing.Tallas;
+        const cleanColor = color !== undefined ? sanitizeText(color, 100) : existing.Color;
+        const cleanMaterial = material !== undefined ? sanitizeText(material, 180) : existing.Material;
+        const cleanCuidados = cuidados !== undefined ? sanitizeText(cuidados, 300) : existing.Cuidados;
+        const cleanDetalles = detalles !== undefined ? sanitizeMultilineText(detalles, 1500) : existing.Detalles;
 
-        // Si se subió un nuevo archivo, actualizar la ruta
-        let imagenPath = existing.Imagen;
-        if (req.file) {
-            // Eliminar imagen anterior si era local
-            if (existing.Imagen && existing.Imagen.startsWith('/uploads/')) {
-                try {
-                    const oldPath = path.join(__dirname, '..', existing.Imagen);
-                    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-                } catch (e) {
-                    console.warn('[Admin] No se pudo borrar imagen previa:', e.message);
+        const mainFile = req.files && req.files.imagen && req.files.imagen[0];
+        const extraFiles = (req.files && req.files.imagenes_extra) ? req.files.imagenes_extra : [];
+
+        // Galería existente que el administrador decidió conservar
+        let keptGallery = Array.isArray(existing.Imagenes) ? [...existing.Imagenes] : (existing.Imagen ? [existing.Imagen] : []);
+        if (imagenes_existentes !== undefined) {
+            try {
+                const parsed = typeof imagenes_existentes === 'string' ? JSON.parse(imagenes_existentes) : imagenes_existentes;
+                if (Array.isArray(parsed)) {
+                    keptGallery = parsed.filter(isAllowedImageUrl).map(s => s.trim());
                 }
+            } catch (e) {
+                console.warn('[Admin] No se pudo parsear imagenes_existentes:', e.message);
             }
-            imagenPath = '/uploads/' + req.file.filename;
-        } else if (imagen_url !== undefined && imagen_url.trim() !== '') {
-            imagenPath = imagen_url.trim();
+        }
+
+        let imagenPath = keptGallery[0] || existing.Imagen || '';
+        if (mainFile) {
+            imagenPath = '/uploads/' + mainFile.filename;
+            // Reemplazar o anteponer la nueva imagen principal
+            keptGallery = [imagenPath, ...keptGallery.filter(img => img !== existing.Imagen && img !== imagenPath)];
+        } else if (imagen_url !== undefined && typeof imagen_url === 'string' && imagen_url.trim() !== '') {
+            const cleanUrl = imagen_url.trim();
+            if (isAllowedImageUrl(cleanUrl)) {
+                imagenPath = cleanUrl;
+                keptGallery = [imagenPath, ...keptGallery.filter(img => img !== imagenPath)];
+            }
+        }
+
+        // Agregar nuevas fotografías adicionales a la galería
+        extraFiles.forEach(file => {
+            const newPath = '/uploads/' + file.filename;
+            if (!keptGallery.includes(newPath)) {
+                keptGallery.push(newPath);
+            }
+        });
+
+        if (!imagenPath && keptGallery.length > 0) {
+            imagenPath = keptGallery[0];
+        }
+
+        // Eliminar físicamente archivos de galería quitados por el admin (si nadie más los usa)
+        const oldImages = Array.isArray(existing.Imagenes) ? existing.Imagenes : (existing.Imagen ? [existing.Imagen] : []);
+        const removedImages = oldImages.filter(img => !keptGallery.includes(img));
+        if (removedImages.length > 0) {
+            const otherProducts = db.getProducts().filter(p => String(p.ID) !== String(id));
+            const usedByOthers = new Set();
+            otherProducts.forEach(p => {
+                if (p.Imagen) usedByOthers.add(p.Imagen);
+                (p.Imagenes || []).forEach(img => usedByOthers.add(img));
+            });
+            removedImages.forEach(imgUrl => {
+                if (imgUrl.startsWith('/uploads/') && !usedByOthers.has(imgUrl)) {
+                    try {
+                        const oldPath = path.join(__dirname, '..', imgUrl);
+                        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+                    } catch (e) {
+                        console.warn('[Admin] No se pudo borrar imagen previa:', e.message);
+                    }
+                }
+            });
         }
 
         const updated = db.updateProduct(id, {
@@ -444,10 +628,16 @@ router.post('/admin/api/products/:id/edit', requireAuth, uploadMiddleware('image
             Precio: validPrice,
             Stock: validStock,
             Categoria: cleanCategoria,
-            Imagen: imagenPath
+            Imagen: imagenPath,
+            Imagenes: keptGallery,
+            Tallas: cleanTallas,
+            Color: cleanColor,
+            Material: cleanMaterial,
+            Cuidados: cleanCuidados,
+            Detalles: cleanDetalles
         });
 
-        console.log(`[Admin] Producto actualizado: "${updated.Nombre}" (Stock: ${updated.Stock})`);
+        console.log(`[Admin] Producto actualizado: "${updated.Nombre}" (Stock: ${updated.Stock}, Fotos: ${updated.Imagenes.length})`);
 
         res.json({ 
             success: true, 
@@ -515,6 +705,28 @@ router.post('/admin/api/orders/:id/status', requireAuth, (req, res) => {
     } catch (err) {
         console.error('[Admin Order Error]', err);
         res.status(500).json({ success: false, message: 'Error interno al actualizar el pedido.' });
+    }
+});
+
+// ANONIMIZAR DATOS PERSONALES DE UN PEDIDO (SOLICITUD ARCO - CANCELACIÓN)
+router.post('/admin/api/orders/:id/anonymize', requireAuth, (req, res) => {
+    try {
+        const { id } = req.params;
+        const anonymized = db.anonymizeOrderCustomer(id);
+        if (!anonymized) {
+            return res.status(404).json({ success: false, message: 'Pedido no encontrado.' });
+        }
+
+        console.log(`[Privacidad/ARCO] Datos personales anonimizados para el pedido #${id}`);
+
+        res.json({
+            success: true,
+            message: `Datos personales del pedido #${id} eliminados/anonimizados conforme a solicitud ARCO.`,
+            order: anonymized
+        });
+    } catch (err) {
+        console.error('[Admin ARCO Error]', err);
+        res.status(500).json({ success: false, message: 'Error interno al anonimizar los datos del pedido.' });
     }
 });
 

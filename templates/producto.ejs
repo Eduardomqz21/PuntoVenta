@@ -1,0 +1,504 @@
+<%- include('partials/header') %>
+
+<%
+    const gallery = (Array.isArray(product.Imagenes) && product.Imagenes.length > 0)
+        ? product.Imagenes
+        : (product.Imagen ? [product.Imagen] : []);
+    const isOutOfStock = product.Stock <= 0;
+    const isLowStock = product.Stock > 0 && product.Stock <= 3;
+    const detailItems = (product.Detalles || '')
+        .split(/\r?\n|\|/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    const categorySlug = (product.Categoria || 'mujer').toLowerCase();
+%>
+
+<main class="container my-4 my-lg-5 pt-2">
+    <!-- Breadcrumb y botón de regreso -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 animate-fade-up">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted hover-underline">Inicio</a></li>
+                <li class="breadcrumb-item">
+                    <a href="/categoria/<%= encodeURIComponent(categorySlug) %>" class="text-decoration-none text-muted hover-underline">
+                        <%= product.Categoria %>
+                    </a>
+                </li>
+                <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page"><%= product.Nombre %></li>
+            </ol>
+        </nav>
+        <a href="/" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Volver al catálogo
+        </a>
+    </div>
+
+    <!-- Sección Principal: Galería + Información de la Prenda -->
+    <div class="row g-4 g-lg-5 align-items-start">
+        <!-- Columna Izquierda: Galería Interactiva -->
+        <div class="col-lg-6 animate-fade-up delay-1">
+            <div class="product-gallery-card bg-white rounded-4 shadow-sm border p-3">
+                <div class="product-main-stage position-relative rounded-4 overflow-hidden bg-light">
+                    <!-- Badges sobre la foto principal -->
+                    <div class="position-absolute top-0 start-0 m-3 z-2 d-flex flex-wrap gap-1">
+                        <span class="badge bg-white text-dark shadow-sm border px-3 py-2 rounded-pill small fw-semibold">
+                            <%= product.Categoria %>
+                        </span>
+                        <% if (categorySlug === 'descuento') { %>
+                            <span class="badge bg-danger shadow-sm px-3 py-2 rounded-pill small">
+                                <i class="bi bi-percent me-1"></i> Oferta
+                            </span>
+                        <% } %>
+                    </div>
+
+                    <% if (gallery.length > 0) { %>
+                        <img
+                            id="mainProductPhoto"
+                            src="<%= gallery[0] %>"
+                            alt="<%= product.Nombre %>"
+                            class="product-main-img w-100 h-100"
+                            data-index="0"
+                            title="Haz clic para ampliar"
+                        >
+
+                        <% if (gallery.length > 1) { %>
+                            <button type="button" class="gallery-nav-btn gallery-prev" id="galleryPrevBtn" aria-label="Foto anterior">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                            <button type="button" class="gallery-nav-btn gallery-next" id="galleryNextBtn" aria-label="Siguiente foto">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                        <% } %>
+
+                        <!-- Contador y botón de zoom -->
+                        <div class="position-absolute bottom-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center z-2 pointer-events-none">
+                            <span id="galleryCounter" class="badge bg-dark bg-opacity-75 text-white rounded-pill px-3 py-2 small pointer-events-auto">
+                                <i class="bi bi-images me-1"></i> 1 / <%= gallery.length %>
+                            </span>
+                            <button type="button" id="openLightboxBtn" class="btn btn-light btn-sm rounded-pill shadow-sm px-3 fw-semibold pointer-events-auto" title="Ver en pantalla completa">
+                                <i class="bi bi-arrows-fullscreen me-1"></i> Ampliar
+                            </button>
+                        </div>
+                    <% } else { %>
+                        <div class="no-image-placeholder" style="min-height: 460px;">
+                            <i class="bi bi-bag-heart text-muted fs-1 mb-2"></i>
+                            <span class="placeholder-label">Sin Fotografía Disponible</span>
+                        </div>
+                    <% } %>
+                </div>
+
+                <!-- Tira de Miniaturas -->
+                <% if (gallery.length > 1) { %>
+                    <div class="product-thumbs-grid mt-3" id="galleryThumbs" role="tablist" aria-label="Galería de fotos de <%= product.Nombre %>">
+                        <% gallery.forEach((imgUrl, idx) => { %>
+                            <button
+                                type="button"
+                                class="product-thumb-btn <%= idx === 0 ? 'active' : '' %>"
+                                data-index="<%= idx %>"
+                                data-src="<%= imgUrl %>"
+                                aria-label="Ver fotografía <%= idx + 1 %> de <%= gallery.length %>"
+                            >
+                                <img src="<%= imgUrl %>" alt="<%= product.Nombre %> - Vista <%= idx + 1 %>" loading="lazy">
+                                <span class="thumb-index-badge"><%= idx + 1 %></span>
+                            </button>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Detalles, Especificaciones y Compra -->
+        <div class="col-lg-6 animate-fade-up delay-2">
+            <div class="bg-white rounded-4 shadow-sm border p-4 p-lg-5">
+                <!-- Estado de Stock y Código -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <% if (isOutOfStock) { %>
+                        <span class="badge bg-danger px-3 py-2 rounded-pill small fw-bold">
+                            <i class="bi bi-slash-circle me-1"></i> Agotado por el momento
+                        </span>
+                    <% } else if (isLowStock) { %>
+                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill small fw-semibold">
+                            <i class="bi bi-fire text-danger me-1"></i> ¡Últimas <%= product.Stock %> pieza(s) disponibles!
+                        </span>
+                    <% } else { %>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill small fw-semibold">
+                            <i class="bi bi-check-circle-fill me-1"></i> Disponible en tienda (<%= product.Stock %> pzas)
+                        </span>
+                    <% } %>
+                    <span class="text-muted small font-monospace">SKU #<%= product.ID.slice(-6) %></span>
+                </div>
+
+                <!-- Título y Precio -->
+                <h1 class="fw-bold display-6 text-dark mb-2"><%= product.Nombre %></h1>
+
+                <div class="d-flex align-items-baseline gap-2 mb-4 pb-3 border-bottom">
+                    <span class="fs-2 fw-extrabold text-primary">$<%= parseFloat(product.Precio).toFixed(2) %></span>
+                    <span class="text-muted fw-semibold font-monospace">MXN</span>
+                    <span class="ms-auto badge bg-light text-secondary border rounded-pill px-3 py-1 small">
+                        <i class="bi bi-shop me-1 text-primary"></i> Pago en mostrador
+                    </span>
+                </div>
+
+                <!-- Descripción -->
+                <div class="mb-4">
+                    <h6 class="text-uppercase text-muted small fw-bold mb-2">
+                        <i class="bi bi-text-left me-1 text-primary"></i> Descripción
+                    </h6>
+                    <p class="text-secondary mb-0 lh-lg">
+                        <%= product.Descripcion || 'Prenda de moda seleccionada por Novedades Ameyalli para ofrecer estilo, frescura y excelente ajuste en cada ocasión.' %>
+                    </p>
+                </div>
+
+                <!-- Ficha Técnica / Atributos -->
+                <div class="row g-2 mb-4">
+                    <div class="col-6">
+                        <div class="spec-tile rounded-3 p-3 h-100">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-rulers text-primary me-1"></i> Talla(s)</span>
+                            <strong class="text-dark small"><%= product.Tallas || 'Unitalla (CH - M)' %></strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="spec-tile rounded-3 p-3 h-100">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-palette text-primary me-1"></i> Color</span>
+                            <strong class="text-dark small"><%= product.Color || 'Según fotografía' %></strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="spec-tile rounded-3 p-3 h-100">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-layers text-primary me-1"></i> Material / Tela</span>
+                            <strong class="text-dark small"><%= product.Material || 'Tela stretch suave de alta calidad' %></strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="spec-tile rounded-3 p-3 h-100">
+                            <span class="text-muted small d-block mb-1"><i class="bi bi-tag text-primary me-1"></i> Categoría</span>
+                            <strong class="text-dark small"><%= product.Categoria %></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Características y Detalles Destacados -->
+                <% if (detailItems.length > 0) { %>
+                    <div class="mb-4">
+                        <h6 class="text-uppercase text-muted small fw-bold mb-2">
+                            <i class="bi bi-stars me-1 text-primary"></i> Detalles y Características
+                        </h6>
+                        <ul class="list-unstyled mb-0 product-features-list">
+                            <% detailItems.forEach(item => { %>
+                                <li class="d-flex align-items-start gap-2 py-1 text-secondary small">
+                                    <i class="bi bi-check-circle-fill text-primary flex-shrink-0 mt-1"></i>
+                                    <span><%= item %></span>
+                                </li>
+                            <% }) %>
+                        </ul>
+                    </div>
+                <% } %>
+
+                <!-- Selector de Cantidad y Botón Añadir a Bolsa -->
+                <div class="purchase-box bg-light rounded-4 p-3 p-sm-4 mb-4 border">
+                    <% if (isOutOfStock) { %>
+                        <div class="text-center py-2">
+                            <button type="button" class="btn btn-secondary btn-lg w-100 rounded-pill disabled" disabled>
+                                <i class="bi bi-slash-circle me-2"></i> Prenda Agotada
+                            </button>
+                            <small class="text-muted d-block mt-2">Pregunta en tienda por próximos resurtidos.</small>
+                        </div>
+                    <% } else { %>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-sm-4">
+                                <label for="detailQtyInput" class="form-label small fw-bold text-muted mb-1">Cantidad</label>
+                                <div class="input-group rounded-pill border bg-white overflow-hidden">
+                                    <button class="btn btn-light border-0 px-3" type="button" id="qtyMinusBtn" aria-label="Disminuir cantidad">
+                                        <i class="bi bi-dash-lg"></i>
+                                    </button>
+                                    <input
+                                        type="number"
+                                        id="detailQtyInput"
+                                        class="form-control border-0 text-center fw-bold bg-white"
+                                        value="1"
+                                        min="1"
+                                        max="<%= product.Stock %>"
+                                        readonly
+                                    >
+                                    <button class="btn btn-light border-0 px-3" type="button" id="qtyPlusBtn" aria-label="Aumentar cantidad">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-sm-8 pt-sm-4">
+                                <button
+                                    type="button"
+                                    id="detailAddCartBtn"
+                                    class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm fw-bold"
+                                    data-id="<%= product.ID %>"
+                                    data-nombre="<%= product.Nombre %>"
+                                    data-precio="<%= product.Precio %>"
+                                    data-stock="<%= product.Stock %>"
+                                    data-imagen="<%= gallery[0] || '' %>"
+                                >
+                                    <i class="bi bi-bag-plus-fill me-2"></i> Añadir a Mi Bolsa
+                                </button>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top small">
+                            <span class="text-muted"><i class="bi bi-shield-check text-success me-1"></i> Apartado garantizado al confirmar</span>
+                            <a href="/carrito" class="fw-semibold text-primary text-decoration-none hover-underline">
+                                Ver mi bolsa <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    <% } %>
+                </div>
+
+                <!-- Información de Cuidados y Recolección en Tienda -->
+                <div class="accordion accordion-flush border rounded-3 overflow-hidden" id="productInfoAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed py-3 small fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCare">
+                                <i class="bi bi-droplet-half text-primary me-2"></i> Cuidados de la prenda
+                            </button>
+                        </h2>
+                        <div id="collapseCare" class="accordion-collapse collapse" data-bs-parent="#productInfoAccordion">
+                            <div class="accordion-body small text-secondary pt-0">
+                                <%= product.Cuidados || 'Lavar a mano o en ciclo delicado con agua fría y jabón suave. No usar blanqueador. Secar a la sombra para conservar colores y elasticidad.' %>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed py-3 small fw-bold text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePickup">
+                                <i class="bi bi-geo-alt-fill text-danger me-2"></i> Recolección y pago en tienda física
+                            </button>
+                        </h2>
+                        <div id="collapsePickup" class="accordion-collapse collapse" data-bs-parent="#productInfoAccordion">
+                            <div class="accordion-body small text-secondary pt-0">
+                                <p class="mb-2">
+                                    Aparta tus prendas desde la web y recoge pagando directamente en mostrador en:
+                                    <strong class="text-dark d-block mt-1"><%= storeInfo.addressFull %></strong>
+                                </p>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <a href="<%= storeInfo.mapsUrl %>" target="_blank" rel="noopener noreferrer" class="text-primary fw-semibold text-decoration-none hover-underline">
+                                        <i class="bi bi-map me-1"></i> Abrir en Google Maps
+                                    </a>
+                                    <a href="/terminos-y-condiciones" class="text-muted text-decoration-none hover-underline">
+                                        <i class="bi bi-file-text me-1"></i> Ver políticas de apartado
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sección de Prendas Relacionadas -->
+    <% if (relatedProducts && relatedProducts.length > 0) { %>
+        <section class="mt-5 pt-4 border-top animate-fade-up delay-3">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold text-dark mb-1">También te puede interesar</h3>
+                    <p class="text-muted small mb-0">Explora otras prendas disponibles en nuestro catálogo.</p>
+                </div>
+                <a href="/" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    Ver todo <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <% relatedProducts.forEach((rel) => {
+                    const relOutOfStock = rel.Stock <= 0;
+                    const relPhotosCount = Array.isArray(rel.Imagenes) ? rel.Imagenes.length : (rel.Imagen ? 1 : 0);
+                %>
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <div class="card h-100 product-card shadow-sm border-0 position-relative <%= relOutOfStock ? 'card-out-of-stock' : '' %>">
+                            <a href="/producto/<%= rel.ID %>" class="text-decoration-none">
+                                <div class="product-image-wrapper overflow-hidden position-relative">
+                                    <% if (rel.Imagen) { %>
+                                        <img src="<%= rel.Imagen %>" class="card-img-top product-img" alt="<%= rel.Nombre %>" loading="lazy">
+                                    <% } else { %>
+                                        <div class="no-image-placeholder">
+                                            <i class="bi bi-bag-heart text-muted fs-1 mb-2"></i>
+                                            <span class="placeholder-label">Sin Fotografía</span>
+                                        </div>
+                                    <% } %>
+                                    <% if (relPhotosCount > 1) { %>
+                                        <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 start-0 m-2 rounded-pill small">
+                                            <i class="bi bi-images me-1"></i> <%= relPhotosCount %> fotos
+                                        </span>
+                                    <% } %>
+                                </div>
+                            </a>
+                            <div class="card-body d-flex flex-column p-3">
+                                <a href="/producto/<%= rel.ID %>" class="text-decoration-none text-dark">
+                                    <h6 class="card-title fw-bold mb-1 text-truncate hover-underline" title="<%= rel.Nombre %>"><%= rel.Nombre %></h6>
+                                </a>
+                                <p class="card-text text-muted small mb-3 flex-grow-1 product-desc">
+                                    <%= rel.Descripcion || 'Ver más fotos y detalles de esta prenda.' %>
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                                    <span class="fs-5 fw-bold text-dark">$<%= parseFloat(rel.Precio).toFixed(2) %></span>
+                                    <a href="/producto/<%= rel.ID %>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        Ver prenda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </section>
+    <% } %>
+</main>
+
+<!-- Modal Lightbox para ver fotos en tamaño completo -->
+<% if (gallery.length > 0) { %>
+    <div class="modal fade" id="photoLightboxModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-dark border-0 rounded-4 overflow-hidden shadow-lg">
+                <div class="modal-header border-0 py-2 px-3 bg-dark text-white">
+                    <span class="small fw-semibold">
+                        <%= product.Nombre %> &middot; <span id="lightboxCounter">1 / <%= gallery.length %></span>
+                    </span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-0 position-relative d-flex align-items-center justify-content-center bg-black" style="min-height: 70vh;">
+                    <img id="lightboxImage" src="<%= gallery[0] %>" alt="<%= product.Nombre %>" class="img-fluid" style="max-height: 82vh; object-fit: contain;">
+                    <% if (gallery.length > 1) { %>
+                        <button type="button" class="gallery-nav-btn gallery-prev" id="lightboxPrevBtn" aria-label="Foto anterior">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <button type="button" class="gallery-nav-btn gallery-next" id="lightboxNextBtn" aria-label="Siguiente foto">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+<% } %>
+
+<script>
+    (function () {
+        const galleryImages = <%- JSON.stringify(gallery) %>;
+        const maxStock = <%= parseInt(product.Stock, 10) || 0 %>;
+        let currentIndex = 0;
+
+        const mainPhoto = document.getElementById('mainProductPhoto');
+        const counterEl = document.getElementById('galleryCounter');
+        const thumbButtons = document.querySelectorAll('.product-thumb-btn');
+        const lightboxImg = document.getElementById('lightboxImage');
+        const lightboxCounter = document.getElementById('lightboxCounter');
+        const lightboxModalEl = document.getElementById('photoLightboxModal');
+
+        function setGalleryIndex(idx) {
+            if (!galleryImages.length) return;
+            currentIndex = (idx + galleryImages.length) % galleryImages.length;
+            const src = galleryImages[currentIndex];
+
+            if (mainPhoto) {
+                mainPhoto.classList.add('is-switching');
+                setTimeout(() => {
+                    mainPhoto.src = src;
+                    mainPhoto.dataset.index = currentIndex;
+                    mainPhoto.classList.remove('is-switching');
+                }, 110);
+            }
+            if (counterEl) {
+                counterEl.innerHTML = `<i class="bi bi-images me-1"></i> ${currentIndex + 1} / ${galleryImages.length}`;
+            }
+            if (lightboxImg) {
+                lightboxImg.src = src;
+            }
+            if (lightboxCounter) {
+                lightboxCounter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
+            }
+
+            thumbButtons.forEach((btn, i) => {
+                btn.classList.toggle('active', i === currentIndex);
+            });
+        }
+
+        thumbButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                setGalleryIndex(parseInt(btn.dataset.index, 10) || 0);
+            });
+        });
+
+        const prevBtn = document.getElementById('galleryPrevBtn');
+        const nextBtn = document.getElementById('galleryNextBtn');
+        if (prevBtn) prevBtn.addEventListener('click', () => setGalleryIndex(currentIndex - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => setGalleryIndex(currentIndex + 1));
+
+        const lbPrev = document.getElementById('lightboxPrevBtn');
+        const lbNext = document.getElementById('lightboxNextBtn');
+        if (lbPrev) lbPrev.addEventListener('click', () => setGalleryIndex(currentIndex - 1));
+        if (lbNext) lbNext.addEventListener('click', () => setGalleryIndex(currentIndex + 1));
+
+        function openLightbox() {
+            if (!lightboxModalEl || !galleryImages.length) return;
+            if (lightboxImg) lightboxImg.src = galleryImages[currentIndex];
+            if (lightboxCounter) lightboxCounter.textContent = `${currentIndex + 1} / ${galleryImages.length}`;
+            bootstrap.Modal.getOrCreateInstance(lightboxModalEl).show();
+        }
+
+        const openLightboxBtn = document.getElementById('openLightboxBtn');
+        if (openLightboxBtn) openLightboxBtn.addEventListener('click', openLightbox);
+        if (mainPhoto) mainPhoto.addEventListener('click', openLightbox);
+
+        // Navegación con flechas de teclado
+        document.addEventListener('keydown', (e) => {
+            if (galleryImages.length <= 1) return;
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            if (e.key === 'ArrowLeft') setGalleryIndex(currentIndex - 1);
+            if (e.key === 'ArrowRight') setGalleryIndex(currentIndex + 1);
+        });
+
+        // Soporte swipe táctil en la foto principal
+        if (mainPhoto && galleryImages.length > 1) {
+            let touchStartX = 0;
+            mainPhoto.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+            mainPhoto.addEventListener('touchend', (e) => {
+                const diff = e.changedTouches[0].screenX - touchStartX;
+                if (Math.abs(diff) > 40) {
+                    setGalleryIndex(diff < 0 ? currentIndex + 1 : currentIndex - 1);
+                }
+            }, { passive: true });
+        }
+
+        // Control de cantidad y añadir al carrito
+        const qtyInput = document.getElementById('detailQtyInput');
+        const qtyMinus = document.getElementById('qtyMinusBtn');
+        const qtyPlus = document.getElementById('qtyPlusBtn');
+        const addBtn = document.getElementById('detailAddCartBtn');
+
+        if (qtyInput && qtyMinus && qtyPlus) {
+            qtyMinus.addEventListener('click', () => {
+                const val = Math.max(1, (parseInt(qtyInput.value, 10) || 1) - 1);
+                qtyInput.value = val;
+            });
+            qtyPlus.addEventListener('click', () => {
+                const current = parseInt(qtyInput.value, 10) || 1;
+                if (current >= maxStock) {
+                    if (typeof showNotification === 'function') {
+                        showNotification(`Solo hay ${maxStock} pieza(s) disponibles de esta prenda.`, 'warning', 'Stock Máximo');
+                    }
+                    return;
+                }
+                qtyInput.value = current + 1;
+            });
+        }
+
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                const qty = qtyInput ? Math.max(1, parseInt(qtyInput.value, 10) || 1) : 1;
+                const { id, nombre, precio, stock, imagen } = addBtn.dataset;
+                if (typeof addToCart === 'function') {
+                    addToCart(id, nombre, parseFloat(precio), parseInt(stock, 10), imagen, qty);
+                }
+            });
+        }
+    })();
+</script>
+
+<%- include('partials/footer') %>

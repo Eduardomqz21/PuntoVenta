@@ -8,6 +8,34 @@
 let cart = JSON.parse(localStorage.getItem('cart')) || [];
 
 /**
+ * Escapa caracteres HTML para prevenir inyección XSS al renderizar datos desde localStorage.
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * Valida que una ruta de imagen sea segura antes de insertarla en el DOM.
+ * @param {string} url
+ * @returns {string}
+ */
+function safeImageUrl(url) {
+    if (typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/img/') || trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+        return escapeHtml(trimmed);
+    }
+    return '';
+}
+
+/**
  * Muestra una notificación visual Toast con estilo moderno y retroalimentación en tiempo real.
  * @param {string} message - Texto principal de la notificación
  * @param {string} type - Tipo de notificación: 'success', 'danger', 'warning', 'info'
@@ -111,9 +139,11 @@ function updateCartCount() {
  * @param {number} precio - Precio unitario
  * @param {number} stock - Stock máximo disponible en inventario
  * @param {string} imagen - URL o ruta de la imagen
+ * @param {number} cantidadAgregar - Cantidad de unidades a añadir (por defecto 1)
  */
-function addToCart(id, nombre, precio, stock = 10, imagen = '') {
+function addToCart(id, nombre, precio, stock = 10, imagen = '', cantidadAgregar = 1) {
     const stockMaximo = parseInt(stock, 10) || 0;
+    const qtyToAdd = Math.max(1, parseInt(cantidadAgregar, 10) || 1);
 
     // 1. Bloqueo si el stock es cero o negativo
     if (stockMaximo <= 0) {
@@ -125,10 +155,13 @@ function addToCart(id, nombre, precio, stock = 10, imagen = '') {
     const currentQty = existingIndex !== -1 ? cart[existingIndex].cantidad : 0;
 
     // 2. Bloqueo si la cantidad ya añadida alcanza o supera el stock disponible
-    if (currentQty >= stockMaximo) {
+    if (currentQty + qtyToAdd > stockMaximo) {
+        const restantes = Math.max(0, stockMaximo - currentQty);
         showNotification(
-            `No puedes añadir más unidades de "${nombre}". Stock disponible: ${stockMaximo}`, 
-            'warning', 
+            restantes > 0
+                ? `Solo puedes añadir ${restantes} unidad(es) más de "${nombre}". Stock disponible: ${stockMaximo}.`
+                : `No puedes añadir más unidades de "${nombre}". Stock disponible: ${stockMaximo}`,
+            'warning',
             'Límite de Stock Alcanzado'
         );
         return;
@@ -136,10 +169,11 @@ function addToCart(id, nombre, precio, stock = 10, imagen = '') {
 
     // 3. Añadir o incrementar
     if (existingIndex !== -1) {
-        cart[existingIndex].cantidad += 1;
+        cart[existingIndex].cantidad += qtyToAdd;
         // Aseguramos que la imagen y el stock estén actualizados
         cart[existingIndex].stock = stockMaximo;
         cart[existingIndex].precio = precio;
+        if (imagen) cart[existingIndex].imagen = imagen;
     } else {
         cart.push({
             id: String(id),
@@ -147,12 +181,13 @@ function addToCart(id, nombre, precio, stock = 10, imagen = '') {
             precio: parseFloat(precio) || 0,
             stock: stockMaximo,
             imagen: imagen || '',
-            cantidad: 1
+            cantidad: qtyToAdd
         });
     }
 
     saveCart();
-    showNotification(`Se añadió "${nombre}" a tu bolsa de compras.`, 'success', '¡Añadido a la Bolsa!');
+    const qtyLabel = qtyToAdd > 1 ? `${qtyToAdd} unidades de "${nombre}"` : `"${nombre}"`;
+    showNotification(`Se añadió ${qtyLabel} a tu bolsa de compras.`, 'success', '¡Añadido a la Bolsa!');
 }
 
 /**
@@ -243,9 +278,12 @@ function renderCart() {
             hasStockIssue = true;
         }
 
-        const imgHtml = item.imagen ? 
-            `<img src="${item.imagen}" alt="${item.nombre}" class="rounded-3 shadow-sm object-fit-cover" style="width: 70px; height: 70px;">` :
-            `<div class="rounded-3 bg-light d-flex align-items-center justify-content-center text-muted" style="width: 70px; height: 70px;"><i class="bi bi-image fs-4"></i></div>`;
+        const safeName = escapeHtml(item.nombre);
+        const safeImg = safeImageUrl(item.imagen);
+        const productUrl = `/producto/${encodeURIComponent(item.id)}`;
+        const imgHtml = safeImg ? 
+            `<a href="${productUrl}" class="d-block"><img src="${safeImg}" alt="${safeName}" class="rounded-3 shadow-sm object-fit-cover" style="width: 70px; height: 70px;"></a>` :
+            `<a href="${productUrl}" class="text-decoration-none"><div class="rounded-3 bg-light d-flex align-items-center justify-content-center text-muted" style="width: 70px; height: 70px;"><i class="bi bi-image fs-4"></i></div></a>`;
 
         html += `
             <div class="list-group-item py-3 px-0 border-bottom ${exceedsStock ? 'bg-danger-subtle rounded p-2 mb-2' : ''}">
@@ -254,7 +292,7 @@ function renderCart() {
                         ${imgHtml}
                     </div>
                     <div class="col">
-                        <h6 class="mb-1 fw-bold text-dark">${item.nombre}</h6>
+                        <a href="${productUrl}" class="text-decoration-none text-dark"><h6 class="mb-1 fw-bold text-dark hover-underline">${safeName}</h6></a>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <span class="text-muted small">$${item.precio.toFixed(2)} c/u</span>
                             ${isOutOfStock ? 
@@ -306,6 +344,23 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCartCount();
     renderCart();
 
+    // Banner informativo de privacidad y almacenamiento local
+    const privacyBanner = document.getElementById('privacyBanner');
+    const acceptBannerBtn = document.getElementById('acceptPrivacyBannerBtn');
+    const bannerStorageKey = 'ameyalli_privacy_banner_v1';
+
+    if (privacyBanner) {
+        if (!localStorage.getItem(bannerStorageKey)) {
+            privacyBanner.classList.remove('d-none');
+        }
+        if (acceptBannerBtn) {
+            acceptBannerBtn.addEventListener('click', () => {
+                localStorage.setItem(bannerStorageKey, 'accepted');
+                privacyBanner.classList.add('d-none');
+            });
+        }
+    }
+
     // Delegación de eventos para botones de añadir al carrito
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.btn-add-cart');
@@ -326,10 +381,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const nombreInput = document.getElementById('cliente-nombre');
             const telefonoInput = document.getElementById('cliente-telefono');
+            const privacyCheckbox = document.getElementById('acepta-privacidad');
             const submitBtn = document.getElementById('checkout-submit-btn');
 
             const cliente = (nombreInput ? nombreInput.value : '').trim();
             const telefono = (telefonoInput ? telefonoInput.value : '').trim();
+            const aceptaPrivacidad = privacyCheckbox ? privacyCheckbox.checked : false;
 
             // Validación en el Frontend
             if (cliente.length < 3) {
@@ -342,6 +399,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (cleanPhone.length !== 10) {
                 showNotification('Por favor ingresa un número de teléfono de 10 dígitos para contactarte.', 'danger');
                 if (telefonoInput) telefonoInput.focus();
+                return;
+            }
+
+            if (!aceptaPrivacidad) {
+                showNotification('Debes aceptar el Aviso de Privacidad y los Términos y Condiciones antes de confirmar tu pedido.', 'warning', 'Aviso de Privacidad');
+                if (privacyCheckbox) privacyCheckbox.focus();
                 return;
             }
 
@@ -361,7 +424,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({
                         cliente,
                         telefono: cleanPhone,
-                        productos_json: JSON.stringify(cart)
+                        productos_json: JSON.stringify(cart),
+                        acepta_privacidad: aceptaPrivacidad
                     })
                 });
 

@@ -226,3 +226,199 @@ body {
 .tracking-tight {
     letter-spacing: -0.02em;
 }
+
+/* ==========================================
+   BANNER DE PRIVACIDAD Y DOCUMENTOS LEGALES
+   ========================================== */
+.privacy-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1050;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-color);
+    box-shadow: 0 -8px 24px -4px rgba(15, 23, 42, 0.1);
+    padding: 0.9rem 0;
+}
+
+.legal-document p,
+.legal-document li {
+    line-height: 1.7;
+}
+
+/* ==========================================
+   GALERÍA Y PÁGINA DE DETALLE DE PRENDA
+   ========================================== */
+.pointer-events-none {
+    pointer-events: none;
+}
+
+.pointer-events-auto {
+    pointer-events: auto;
+}
+
+.product-quick-view-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(15, 23, 42, 0.35), transparent 55%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.product-card:hover .product-quick-view-overlay {
+    opacity: 1;
+}
+
+.product-main-stage {
+    aspect-ratio: 3 / 4;
+    max-height: 620px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff);
+}
+
+.product-main-img {
+    object-fit: cover;
+    cursor: zoom-in;
+    transition: opacity 0.16s ease, transform 0.35s ease;
+}
+
+.product-main-img.is-switching {
+    opacity: 0.25;
+}
+
+.gallery-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--text-main);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    transition: all 0.2s ease;
+}
+
+.gallery-nav-btn:hover {
+    background: var(--primary-color);
+    color: #fff;
+    transform: translateY(-50%) scale(1.06);
+}
+
+.gallery-prev {
+    left: 14px;
+}
+
+.gallery-next {
+    right: 14px;
+}
+
+.product-thumbs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 0.65rem;
+}
+
+.product-thumb-btn {
+    position: relative;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    background: #f1f5f9;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.product-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s ease;
+}
+
+.product-thumb-btn:hover img {
+    transform: scale(1.05);
+}
+
+.product-thumb-btn.active {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+}
+
+.thumb-index-badge {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.spec-tile {
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+}
+
+.fw-extrabold {
+    font-weight: 800;
+}
+
+/* Galería en el modal de edición del Admin */
+.admin-gallery-thumb {
+    position: relative;
+    width: 68px;
+    height: 82px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: #fff;
+}
+
+.admin-gallery-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.admin-gallery-remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(220, 38, 38, 0.9);
+    color: #fff;
+    font-size: 0.7rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}

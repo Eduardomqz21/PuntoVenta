@@ -7,6 +7,7 @@
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
+const compression = require('compression');
 const routes = require('./src/routes');
 const db = require('./src/db');
 
@@ -20,13 +21,18 @@ db.init();
 // SEGURIDAD Y MIDDLEWARES BÁSICOS
 // ==========================================
 
-// Encabezados HTTP de seguridad defensiva
+// Encabezados HTTP de seguridad defensiva y privacidad
+app.disable('x-powered-by');
 app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
 });
+
+// Compresión Gzip para acelerar transferencias
+app.use(compression());
 
 // Parseo de cuerpos de peticiones JSON y URL-Encoded
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -36,7 +42,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Configuración de Sesiones Seguras
+// Configuración de Sesiones Seguras y Reverse Proxy
+app.set('trust proxy', 1);
 const isProduction = process.env.NODE_ENV === 'production';
 app.use(session({
     name: 'ameyalli_session_id',
@@ -45,17 +52,27 @@ app.use(session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true, // Mitiga robo de cookies vía JavaScript / XSS
-        secure: isProduction, // HTTPS en producción
+        secure: 'auto', // Detecta automáticamente si la conexión es HTTPS (Cloudflare) o HTTP (local)
         sameSite: 'lax', // Protección contra CSRF
         maxAge: 24 * 60 * 60 * 1000 // 24 horas
     }
 }));
+
+// Datos oficiales del establecimiento y variables globales para vistas EJS
+const STORE_INFO = {
+    name: 'Novedades Ameyalli',
+    address: 'Nicolás Bravo 100, El Verde, C.P. 46596, Guadalajara',
+    addressFull: 'Nicolás Bravo 100, El Verde, C.P. 46596, Guadalajara, Jalisco, México',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Nicolás Bravo 100, El Verde, C.P. 46596, Guadalajara, Jalisco'),
+    lastLegalUpdate: '7 de diciembre de 2026'
+};
 
 // Pasar variables globales seguras a todas las vistas EJS
 app.use((req, res, next) => {
     res.locals.isAdmin = (req.session && req.session.isAdmin) || false;
     res.locals.adminUser = (req.session && req.session.adminUser) || '';
     res.locals.currentPath = req.path;
+    res.locals.storeInfo = STORE_INFO;
     next();
 });
 

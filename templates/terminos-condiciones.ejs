@@ -1,0 +1,154 @@
+<%- include('partials/header') %>
+
+<main class="container my-5 pt-2 animate-fade-up">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+            <!-- Encabezado -->
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-circle bg-primary-subtle text-primary me-3 p-3 rounded-circle">
+                        <i class="bi bi-file-earmark-text fs-2"></i>
+                    </div>
+                    <div>
+                        <h1 class="fw-bold h2 mb-1 text-dark">Términos y Condiciones</h1>
+                        <p class="text-muted small mb-0">
+                            Condiciones de uso del catálogo digital y apartado de prendas en tienda física
+                        </p>
+                    </div>
+                </div>
+                <a href="/" class="btn btn-outline-secondary rounded-pill btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Volver al Catálogo
+                </a>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-dark text-white p-4 border-0">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                        <div>
+                            <h5 class="fw-bold mb-1"><%= storeInfo.name %></h5>
+                            <p class="small text-white-50 mb-0">
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                Sucursal Única: <%= storeInfo.addressFull %>
+                            </p>
+                        </div>
+                        <div class="text-md-end">
+                            <span class="small text-white-50 d-block">Última actualización:</span>
+                            <strong class="small"><%= storeInfo.lastLegalUpdate %></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5 legal-document">
+                    <!-- 1. Objeto y Naturaleza del Servicio -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">1</span>
+                            Identidad del Proveedor y Naturaleza del Servicio
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            El presente sitio web es operado por <strong><%= storeInfo.name %></strong>, con establecimiento físico ubicado en <strong><%= storeInfo.addressFull %></strong>.
+                        </p>
+                        <p class="text-secondary mb-0">
+                            La plataforma funciona como un <strong>catálogo digital y sistema de apartado de prendas</strong> para su recolección y pago presencial en mostrador. Este sitio <strong>no procesa pagos electrónicos en línea ni realiza envíos a domicilio</strong>. Al confirmar un apartado, el usuario acepta íntegramente estos Términos y Condiciones.
+                        </p>
+                    </section>
+
+                    <!-- 2. Precios y Disponibilidad -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">2</span>
+                            Precios, Moneda y Disponibilidad de Inventario
+                        </h2>
+                        <ul class="text-secondary mb-0">
+                            <li class="mb-2">Todos los precios mostrados en el catálogo están expresados en <strong>Pesos Mexicanos (MXN)</strong> e incluyen los impuestos aplicables conforme a la Ley Federal de Protección al Consumidor (LFPC).</li>
+                            <li class="mb-2">El inventario reflejado en la web corresponde a existencias sujetas a disponibilidad en tiempo real. Al confirmar su orden, el sistema descuenta y reserva automáticamente las unidades solicitadas.</li>
+                            <li>Las fotografías de las prendas son ilustrativas; pueden existir ligeras variaciones de tono dependiendo de la iluminación o pantalla del dispositivo, por lo que el cliente podrá revisar físicamente cada prenda antes de pagar en mostrador.</li>
+                        </ul>
+                    </section>
+
+                    <!-- 3. Política de Apartado y Vigencia -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">3</span>
+                            Política de Apartado (48 Horas)
+                        </h2>
+                        <ul class="text-secondary mb-0">
+                            <li class="mb-2">El servicio de apartado en línea es <strong>totalmente gratuito</strong> y no requiere anticipo.</li>
+                            <li class="mb-2">Las prendas apartadas se mantendrán reservadas durante un plazo máximo de <strong>48 horas</strong> a partir de la confirmación de la orden en nuestra tienda ubicada en <strong><%= storeInfo.address %></strong>.</li>
+                            <li>Si el cliente no acude a recoger su pedido dentro del plazo de 48 horas, <strong><%= storeInfo.name %></strong> podrá cancelar la orden sin penalización alguna y reincorporar automáticamente las prendas al inventario público.</li>
+                        </ul>
+                    </section>
+
+                    <!-- 4. Pago y Recolección en Tienda -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">4</span>
+                            Recolección y Formas de Pago en Tienda
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            Para recoger su pedido, acuda directamente a nuestra sucursal en <strong><%= storeInfo.addressFull %></strong> indicando su <strong>número de orden</strong> y el <strong>nombre completo</strong> registrado.
+                        </p>
+                        <p class="text-secondary mb-0">
+                            El pago se realiza exclusivamente en mostrador al momento de recibir y revisar sus prendas, aceptando <strong>efectivo o tarjeta bancaria</strong>.
+                        </p>
+                    </section>
+
+                    <!-- 5. Cancelaciones, Cambios y Garantías -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">5</span>
+                            Cancelaciones, Cambios y Garantías
+                        </h2>
+                        <ul class="text-secondary mb-0">
+                            <li class="mb-2"><strong>Cancelación sin costo:</strong> Puede cancelar su apartado antes de recogerlo sin ningún cargo, notificándolo en tienda o al momento de ser contactado.</li>
+                            <li class="mb-2"><strong>Revisión en mostrador:</strong> Antes de efectuar el pago en tienda, usted tiene derecho a inspeccionar la talla, estado y calidad de las prendas apartadas y decidir libremente su compra.</li>
+                            <li><strong>Cambios y garantías:</strong> En caso de defecto de fabricación o falla en la prenda adquirida, los cambios o reclamaciones se atenderán directamente en tienda conforme a la Ley Federal de Protección al Consumidor (LFPC), presentando su comprobante de compra y la prenda en condiciones originales con etiqueta.</li>
+                        </ul>
+                    </section>
+
+                    <!-- 6. Uso Adecuado y Protección de Datos -->
+                    <section class="mb-4 pb-3 border-bottom">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">6</span>
+                            Uso del Sitio y Protección de Datos Personales
+                        </h2>
+                        <p class="text-secondary mb-2">
+                            El usuario se compromete a proporcionar datos verídicos (nombre y teléfono) al generar apartados y a abstenerse de realizar reservas falsas, automatizadas o que afecten la disponibilidad para otros compradores.
+                        </p>
+                        <p class="text-secondary mb-0">
+                            El tratamiento de los datos personales proporcionados en esta plataforma se rige estrictamente por nuestro <a href="/aviso-de-privacidad" class="fw-semibold text-decoration-none">Aviso de Privacidad Integral</a>.
+                        </p>
+                    </section>
+
+                    <!-- 7. Legislación Aplicable -->
+                    <section class="mb-0">
+                        <h2 class="h5 fw-bold text-dark mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill me-2">7</span>
+                            Legislación Aplicable y Jurisdicción
+                        </h2>
+                        <p class="text-secondary mb-0">
+                            Estos Términos y Condiciones se rigen por las leyes vigentes de los Estados Unidos Mexicanos, incluyendo la Ley Federal de Protección al Consumidor (LFPC) y la normativa comercial aplicable. Para cualquier controversia, las partes se someten a la competencia de la Procuraduría Federal del Consumidor (PROFECO) y de los tribunales competentes de <strong>Guadalajara, Jalisco, México</strong>.
+                        </p>
+                    </section>
+                </div>
+
+                <div class="card-footer bg-light border-top p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        <strong><%= storeInfo.name %></strong> &mdash; <%= storeInfo.address %>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="/aviso-de-privacidad" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-shield-check me-1"></i> Aviso de Privacidad
+                        </a>
+                        <a href="/carrito" class="btn btn-primary btn-sm rounded-pill px-3">
+                            <i class="bi bi-bag-fill me-1"></i> Ir a Mi Bolsa
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<%- include('partials/footer') %>
