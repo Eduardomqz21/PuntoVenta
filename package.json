@@ -1,14 +1,20 @@
 {
   "name": "puntodeventa",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Online retail catalog, order reservation workflow, and administrative POS for Novedades Ameyalli",
+  "main": "app.js",
   "scripts": {
-    "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "nodejs",
+    "express",
+    "ejs",
+    "pos",
+    "ecommerce",
+    "sheetjs"
+  ],
+  "author": "Eduardo Parra Márquez",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
